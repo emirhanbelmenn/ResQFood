@@ -418,3 +418,40 @@ footer {
     --bs-table-color: #e2e8f0;
     --bs-table-border-color: #233044;
 }
+
+.fav-btn {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background-color: rgba(255, 255, 255, 0.92);
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.18);
+    transition: transform 0.15s ease, color 0.15s ease;
+    cursor: pointer;
+}
+
+.fav-btn:hover {
+    transform: scale(1.08);
+    color: #e11d48;
+}
+
+.fav-btn.aktif {
+    color: #e11d48;
+}
+
+[data-bs-theme="dark"] .fav-btn {
+    background-color: rgba(15, 23, 42, 0.88);
+    color: #cbd5e1;
+}
+
+[data-bs-theme="dark"] .fav-btn.aktif,
+[data-bs-theme="dark"] .fav-btn:hover {
+    color: #fb7185;
+}

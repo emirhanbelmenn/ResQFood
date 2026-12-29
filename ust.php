@@ -66,13 +66,17 @@ $sayfaBaslik = $sayfaBaslik ?? 'ResQFood - Sıfır Atık Gıda Kurtarma Platform
                                 </span>
                             <?php endif; ?>
                         </a>
+                        <a href="favorilerim.php" class="btn btn-light border" title="Favorilerim">
+                            <i class="bi bi-heart-fill text-danger me-1"></i>Favoriler
+                        </a>
                         <a href="siparislerim.php" class="btn btn-light border">
                             <i class="bi bi-receipt me-1"></i>Siparişlerim
                         </a>
                     <?php endif; ?>
-                    <span class="small text-muted d-none d-md-inline ms-2">
-                        <i class="bi bi-person-circle me-1"></i><?= temizle($_SESSION['kullanici']['ad_soyad']) ?>
-                    </span>
+                    <a href="profil.php" class="btn btn-light border btn-sm d-inline-flex align-items-center gap-1 ms-1" title="Profilim ve Şifre Değiştir">
+                        <i class="bi bi-person-circle text-success"></i>
+                        <span class="d-none d-md-inline"><?= temizle($_SESSION['kullanici']['ad_soyad']) ?></span>
+                    </a>
                     <a href="cikis.php" class="btn btn-outline-secondary btn-sm">Çıkış</a>
                 <?php else: ?>
                     <a href="giris.php" class="btn btn-outline-yesil">Giriş Yap</a>

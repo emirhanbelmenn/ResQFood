@@ -5,6 +5,7 @@ require_once 'fonksiyonlar.php';
 $arama = trim($_GET['arama'] ?? '');
 $kategoriId = (int) ($_GET['kategori'] ?? 0);
 $konum = trim($_GET['konum'] ?? '');
+$sirala = $_GET['sirala'] ?? 'sure';
 
 $kategoriler = $db->query('SELECT * FROM kategoriler ORDER BY ad ASC')->fetchAll();
 
@@ -47,6 +48,32 @@ $sorgu = $db->prepare($sql);
 $sorgu->execute($params);
 $ilanlar = $sorgu->fetchAll();
 
+foreach ($ilanlar as &$ilan) {
+    $ilan['fiyat_bilgi'] = dinamikFiyatHesapla($ilan);
+}
+unset($ilan);
+
+if ($sirala === 'fiyat_artan') {
+    usort($ilanlar, function ($a, $b) {
+        return $a['fiyat_bilgi']['fiyat'] <=> $b['fiyat_bilgi']['fiyat'];
+    });
+} elseif ($sirala === 'indirim') {
+    usort($ilanlar, function ($a, $b) {
+        return $b['fiyat_bilgi']['indirim_orani'] <=> $a['fiyat_bilgi']['indirim_orani'];
+    });
+} elseif ($sirala === 'puan') {
+    usort($ilanlar, function ($a, $b) {
+        return (float) ($b['ortalama_puan'] ?? 0) <=> (float) ($a['ortalama_puan'] ?? 0);
+    });
+}
+
+$favoriIdler = [];
+if (girisYapmisMi() && kullaniciRolu() === 'alici') {
+    $favSorgu = $db->prepare('SELECT ilan_id FROM favoriler WHERE kullanici_id = ?');
+    $favSorgu->execute([(int) $_SESSION['kullanici']['id']]);
+    $favoriIdler = array_map('intval', $favSorgu->fetchAll(PDO::FETCH_COLUMN));
+}
+
 $aktifIlanSayisi = (int) $db->query("SELECT COUNT(*) FROM ilanlar WHERE durum = 'aktif' AND stok > 0 AND bitis_zamani > NOW()")->fetchColumn();
 $isletmeSayisi = (int) $db->query("SELECT COUNT(*) FROM kullanicilar WHERE rol = 'satici' AND onayli_mi = 1")->fetchColumn();
 $kurtarilanKg = (float) $db->query("SELECT COALESCE(SUM(kurtarilan_kg), 0) FROM siparisler WHERE durum != 'iptal'")->fetchColumn();
@@ -57,7 +84,7 @@ require_once 'ust.php';
 
 <div class="hero-alan mb-4">
     <div class="row align-items-center gy-4">
-                <div class="col-lg-7">
+        <div class="col-lg-7">
             <span class="badge hero-rozet px-3 py-2 rounded-pill mb-3">
                 <i class="bi bi-recycle me-1"></i>Sıfır Atık Akıllı Gıda Platformu
             </span>
@@ -101,15 +128,57 @@ require_once 'ust.php';
     </div>
 </div>
 
-<div class="card border-0 shadow-sm rounded-4 p-3 mb-4" id="ilanlar">
-    <form method="GET" class="row g-2 align-items-center">
-        <div class="col-md-4">
-            <div class="input-group">
-                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
-                <input type="text" name="arama" class="form-control border-start-0" placeholder="Ürün veya işletme ara..." value="<?= temizle($arama) ?>">
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card istatistik-kart p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+                <div class="bg-success-subtle text-success rounded-3 p-2 fs-4">
+                    <i class="bi bi-search-heart"></i>
+                </div>
+                <div>
+                    <div class="fw-bold small">1. Fırsatı Keşfet</div>
+                    <div class="small text-muted">Yakınındaki işletmelerin taze gün sonu paketlerini gör.</div>
+                </div>
             </div>
         </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card istatistik-kart p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+                <div class="bg-warning-subtle text-turuncu rounded-3 p-2 fs-4">
+                    <i class="bi bi-graph-down-arrow"></i>
+                </div>
+                <div>
+                    <div class="fw-bold small">2. Dinamik Fiyatla Kurtar</div>
+                    <div class="small text-muted">Süre azaldıkça düşen fiyatlarla anında sipariş ver.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card istatistik-kart p-3 h-100">
+            <div class="d-flex align-items-center gap-3">
+                <div class="bg-info-subtle text-teal rounded-3 p-2 fs-4">
+                    <i class="bi bi-qr-code-scan"></i>
+                </div>
+                <div>
+                    <div class="fw-bold small">3. Gel-Al Koduyla Teslim Al</div>
+                    <div class="small text-muted">6 haneli kodunu mağazada gösterip gıdanı teslim al.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4" id="ilanlar">
+    <form method="GET" class="row g-2 align-items-center">
         <div class="col-md-3">
+            <div class="input-group">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="arama" class="form-control border-start-0" placeholder="Ürün veya işletme..." value="<?= temizle($arama) ?>">
+            </div>
+        </div>
+        <div class="col-md-2">
             <select name="kategori" class="form-select">
                 <option value="0">Tüm Kategoriler</option>
                 <?php foreach ($kategoriler as $kat): ?>
@@ -119,15 +188,23 @@ require_once 'ust.php';
                 <?php endforeach; ?>
             </select>
         </div>
-        <div class="col-md-3">
+        <div class="col-md-2">
             <div class="input-group">
                 <span class="input-group-text bg-white border-end-0"><i class="bi bi-geo-alt text-muted"></i></span>
-                <input type="text" name="konum" class="form-control border-start-0" placeholder="Şehir veya ilçe..." value="<?= temizle($konum) ?>">
+                <input type="text" name="konum" class="form-control border-start-0" placeholder="Şehir / ilçe" value="<?= temizle($konum) ?>">
             </div>
+        </div>
+        <div class="col-md-3">
+            <select name="sirala" class="form-select">
+                <option value="sure" <?= $sirala === 'sure' ? 'selected' : '' ?>>Sırala: Süresi En Az Kalan</option>
+                <option value="fiyat_artan" <?= $sirala === 'fiyat_artan' ? 'selected' : '' ?>>Sırala: En Düşük Fiyat</option>
+                <option value="indirim" <?= $sirala === 'indirim' ? 'selected' : '' ?>>Sırala: En Yüksek İndirim</option>
+                <option value="puan" <?= $sirala === 'puan' ? 'selected' : '' ?>>Sırala: En Yüksek Puan</option>
+            </select>
         </div>
         <div class="col-md-2 d-flex gap-2">
             <button type="submit" class="btn btn-yesil w-100">Filtrele</button>
-            <?php if ($arama !== '' || $kategoriId > 0 || $konum !== ''): ?>
+            <?php if ($arama !== '' || $kategoriId > 0 || $konum !== '' || $sirala !== 'sure'): ?>
                 <a href="index.php" class="btn btn-outline-secondary" title="Filtreyi Temizle">
                     <i class="bi bi-x-lg"></i>
                 </a>
@@ -150,7 +227,10 @@ require_once 'ust.php';
 <?php else: ?>
     <div class="row g-4">
         <?php foreach ($ilanlar as $ilan): ?>
-            <?php $fiyatBilgi = dinamikFiyatHesapla($ilan); ?>
+            <?php
+            $fiyatBilgi = $ilan['fiyat_bilgi'];
+            $favoriMi = in_array((int) $ilan['id'], $favoriIdler, true);
+            ?>
             <div class="col-md-6 col-lg-4">
                 <div class="card ilan-kart h-100">
                     <div class="position-relative">
@@ -166,6 +246,15 @@ require_once 'ust.php';
                             <i class="bi bi-clock me-1"></i>
                             <span data-bitis="<?= strtotime($ilan['bitis_zamani']) ?>"><?= kalanSureYaz($ilan['bitis_zamani']) ?></span>
                         </span>
+                        <?php if (girisYapmisMi() && kullaniciRolu() === 'alici'): ?>
+                            <form method="POST" action="favori_islem.php">
+                                <input type="hidden" name="ilan_id" value="<?= $ilan['id'] ?>">
+                                <input type="hidden" name="donus" value="index.php">
+                                <button type="submit" class="fav-btn <?= $favoriMi ? 'aktif' : '' ?>" title="<?= $favoriMi ? 'Favorilerden Çıkar' : 'Favorilere Ekle' ?>" aria-label="Favori">
+                                    <i class="bi bi-<?= $favoriMi ? 'heart-fill' : 'heart' ?>"></i>
+                                </button>
+                            </form>
+                        <?php endif; ?>
                     </div>
 
                     <div class="card-body d-flex flex-column">

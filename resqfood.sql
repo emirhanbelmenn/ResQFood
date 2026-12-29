@@ -111,3 +111,13 @@ CREATE TABLE degerlendirmeler (
     FOREIGN KEY (alici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE,
     FOREIGN KEY (satici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE
 );
+
+CREATE TABLE favoriler (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    kullanici_id INT NOT NULL,
+    ilan_id INT NOT NULL,
+    olusturma_tarihi TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY benzersiz_favori (kullanici_id, ilan_id),
+    FOREIGN KEY (kullanici_id) REFERENCES kullanicilar(id) ON DELETE CASCADE,
+    FOREIGN KEY (ilan_id) REFERENCES ilanlar(id) ON DELETE CASCADE
+);

@@ -51,6 +51,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['sepete_ekle'])) {
     exit;
 }
 
+$favoriMi = false;
+if (girisYapmisMi() && kullaniciRolu() === 'alici') {
+    $favKontrol = $db->prepare('SELECT id FROM favoriler WHERE kullanici_id = ? AND ilan_id = ?');
+    $favKontrol->execute([(int) $_SESSION['kullanici']['id'], (int) $ilan['id']]);
+    $favoriMi = (bool) $favKontrol->fetchColumn();
+}
+
 $yorumSorgu = $db->prepare("SELECT d.*, u.ad_soyad
                             FROM degerlendirmeler d
                             JOIN kullanicilar u ON u.id = d.alici_id
@@ -81,6 +88,15 @@ require_once 'ust.php';
                     </div>
                 <?php endif; ?>
                 <span class="indirim-rozet fs-6 px-3 py-2">%<?= $fiyatBilgi['indirim_orani'] ?> İndirim</span>
+                <?php if (girisYapmisMi() && kullaniciRolu() === 'alici'): ?>
+                    <form method="POST" action="favori_islem.php">
+                        <input type="hidden" name="ilan_id" value="<?= $ilan['id'] ?>">
+                        <input type="hidden" name="donus" value="ilan_detay.php?id=<?= $ilan['id'] ?>">
+                        <button type="submit" class="fav-btn <?= $favoriMi ? 'aktif' : '' ?>" title="<?= $favoriMi ? 'Favorilerden Çıkar' : 'Favorilere Ekle' ?>" aria-label="Favori">
+                            <i class="bi bi-<?= $favoriMi ? 'heart-fill' : 'heart' ?>"></i>
+                        </button>
+                    </form>
+                <?php endif; ?>
             </div>
         </div>
 
